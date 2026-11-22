@@ -2,6 +2,7 @@ import { ensureMyPc, prepareMyPc, refreshPcProfileIfStale } from './myPc'
 import { readiness } from './readiness'
 import { stopAllProjectCommands } from './projectCommands'
 import { app, BrowserWindow } from 'electron'
+import { APP_ID, APP_NAME } from './appIdentity'
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { flushTasks, initTasks, resumeTaskTeamInCli, runningTaskCount, stopAllTasks } from './tasks'
@@ -56,7 +57,10 @@ if (process.env.MC_SMOKE) {
 }
 perfMark('main loaded')
 
-app.setAppUserModelId('com.brawly0.missioncontrol') // needed for Windows toast notifications
+// Keep the existing profile path when setting the display name (including in development).
+app.setPath('userData', app.getPath('userData'))
+app.setName(APP_NAME)
+app.setAppUserModelId(APP_ID)
 
 // One instance: opening the shortcut again brings back the running app (it may be in the tray).
 if (!process.env.MC_SMOKE && !app.requestSingleInstanceLock()) {

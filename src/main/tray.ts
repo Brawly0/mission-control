@@ -1,5 +1,5 @@
 import { app, globalShortcut, Menu, nativeImage, Tray, type BrowserWindow } from 'electron'
-import { join } from 'node:path'
+import { APP_ICON } from './appIdentity'
 import { TASKS_UI } from '../shared/features'
 
 /**
@@ -53,7 +53,7 @@ function buildMenu(): Menu {
 
 export function createTray(d: TrayDeps): void {
   deps = d
-  const icon = nativeImage.createFromPath(join(__dirname, '../../build/icon.png')).resize({ width: 16, height: 16 })
+  const icon = nativeImage.createFromPath(APP_ICON).resize({ width: 16, height: 16 })
   tray = new Tray(icon)
   tray.setToolTip('Mission Control')
   tray.on('click', () => deps!.showWindow())

@@ -1,4 +1,5 @@
-import { app, type BrowserWindow } from 'electron'
+import { app, nativeImage, type BrowserWindow } from 'electron'
+import { APP_ICON, APP_NAME } from './appIdentity'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -9,6 +10,9 @@ import { projectRuns, startConfiguredCommand, stopAllProjectCommands } from './p
 
 /** Native release gates. No model calls; the runtime agent is a local CLI fixture. */
 export async function releaseReadinessSmoke(win: BrowserWindow, outFile: string, log: (...v: unknown[]) => void) {
+  if (app.getName() !== APP_NAME) throw new Error(`Unexpected app name: ${app.getName()}`)
+  if (!existsSync(APP_ICON) || nativeImage.createFromPath(APP_ICON).isEmpty()) throw new Error(`Missing runtime icon: ${APP_ICON}`)
+  log('App identity PASS:', app.getName(), APP_ICON)
   const js = (code: string) => win.webContents.executeJavaScript(code)
   const pause = (ms = 100) => new Promise(resolve => setTimeout(resolve, ms))
   const until = async (fn: () => boolean | Promise<boolean>) => {

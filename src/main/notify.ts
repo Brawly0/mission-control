@@ -1,5 +1,5 @@
 import { Notification, shell } from 'electron'
-import { join } from 'node:path'
+import { APP_ICON as ICON } from './appIdentity'
 import type { BudgetState, RateLimitInfo } from '../shared/types'
 import { windowLabel } from '../shared/planUsage'
 import { automationHold, takeDueReminders } from './tasks'
@@ -11,8 +11,6 @@ import { loadStore, updateStore } from './store'
 import { showWindow, sendToWindow } from './window'
 
 // Desktop notifications. Clicking one brings the window back on the page it's about. Self-tests show none.
-
-const ICON = join(__dirname, '../../build/icon.png')
 
 /** One notification per chat per day when a chat's estimated cost today passes the limit in Settings. */
 export async function checkChatCosts(): Promise<void> {

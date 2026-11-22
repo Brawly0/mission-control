@@ -1,7 +1,7 @@
 {
   "name": "mission-control",
   "productName": "Mission Control",
-  "version": "0.41.1",
+  "version": "0.41.2",
   "description": "A Windows desktop workspace for Claude Code and Codex: projects, chats, agents and code review.",
   "private": true,
   "main": "./out/main/index.js",
@@ -52,8 +52,7 @@
     "files": [
       "out/main/**/*",
       "out/preload/**/*",
-      "out/renderer/**/*",
-      "build/icon.png"
+      "out/renderer/**/*"
     ],
     "asarUnpack": [
       "node_modules/@lydell/**"
@@ -71,6 +70,7 @@
       }
     ],
     "nsis": {
+      "include": "build/installer.nsh",
       "oneClick": true,
       "perMachine": false,
       "createDesktopShortcut": "always",
@@ -80,6 +80,10 @@
       "deleteAppDataOnUninstall": false
     },
     "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      },
       {
         "from": "cli/dist/mc.mjs",
         "to": "mc/mc.mjs"

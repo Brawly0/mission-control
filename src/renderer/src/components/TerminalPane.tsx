@@ -59,7 +59,8 @@ export default function TerminalPane({ id, visible, onExit, autoFocus = true, mc
         return false
       }
       if (e.key === 'v' && !e.shiftKey) {
-        navigator.clipboard.readText().then((text) => text && term.paste(text))
+        // Let the browser's paste event feed xterm once. Returning false skips xterm's
+        // Ctrl+V control character without cancelling the native clipboard action.
         return false
       }
       return true

@@ -1,5 +1,6 @@
 import { BrowserWindow, Notification, screen, shell } from 'electron'
 import { join } from 'node:path'
+import { APP_ICON, APP_NAME } from './appIdentity'
 import { refreshPlanUsage } from './planUsage'
 import { checkSoon } from './updater'
 import { terminalCount } from './pty'
@@ -46,8 +47,8 @@ export function createWindow(): void {
     y: bounds?.y,
     minWidth: 960,
     minHeight: 600,
-    title: 'Mission Control',
-    icon: join(__dirname, '../../build/icon.png'),
+    title: APP_NAME,
+    icon: APP_ICON,
     backgroundColor: '#0d0f14',
     autoHideMenuBar: true,
     webPreferences: {
@@ -94,7 +95,7 @@ export function createWindow(): void {
         new Notification({
           title: 'Mission Control is still running',
           body: 'Your agents, tasks and project commands keep going. Open it from the tray icon, or quit from its menu.',
-          icon: join(__dirname, '../../build/icon.png')
+          icon: APP_ICON
         }).show()
       }
     }
