@@ -11,6 +11,7 @@
 import { parentPort, workerData } from 'node:worker_threads'
 import { DatabaseSync } from 'node:sqlite'
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync, unlinkSync } from 'node:fs'
+import { zstdDecompressSync } from 'node:zlib'
 import { basename, join } from 'node:path'
 import { costOf, priceFor } from './pricing'
 import { readDashboardActivity } from './dashboardData'
@@ -326,15 +327,26 @@ function indexFile(file: string, projectKey: string, sessionId: string, main: bo
 
 // ---------------------------------------------------------------- run loop
 
+/**
+ * Codex compresses a finished chat to rollout-…jsonl.zst (ADR 0049). That can't be read from an
+ * offset, but it never changes again either: decompress it whole and rebuild the chat's rows.
+ * Undecodable (still being written): skipped unrecorded, so the next run tries again.
+ */
 function indexCodexFile(file: string, id: string) {
   const st = statSync(file)
+  const zst = file.toLowerCase().endsWith('.zst')
+  let text = ''
+  if (zst) {
+    try { text = zstdDecompressSync(readFileSync(file)).toString('utf8') } catch { return }
+  }
   const prev = q.getFile.get(file) as { size: number; offset: number } | undefined
   let offset = prev?.offset ?? 0
-  if (st.size < offset) { offset = 0; q.dropFts.run(id); db.prepare('DELETE FROM sessions WHERE session_id = ?').run(id) }
+  // A compressed chat is always read whole; drop what its .jsonl (or an older read) left behind.
+  if (zst || st.size < offset) { offset = 0; q.dropFts.run(id); db.prepare('DELETE FROM sessions WHERE session_id = ?').run(id) }
   const row: SessionRow = (q.getSession.get(id) as SessionRow | undefined) ?? { session_id: id, project_key: 'codex', project_path: '', title: '', custom_title: '', first_prompt: '', started: 0, updated: 0 }
   db.exec('BEGIN')
   try {
-    offset = readLines(file, offset, line => {
+    const onLine = (line: string) => {
       let e: any
       try { e = JSON.parse(line) } catch { return }
       const at = Date.parse(e.timestamp) || 0
@@ -343,7 +355,12 @@ function indexCodexFile(file: string, id: string) {
       const user = codexPrompt(e), reply = codexReply(e)
       if (user && !row.first_prompt) { row.first_prompt = user.slice(0, 1000); row.title = titleFromPrompt(user) }
       if (user || reply) q.addFts.run((user || reply).slice(0, MAX_BODY), id, user ? 'user' : 'assistant', at)
-    })
+    }
+    if (!zst) offset = readLines(file, offset, onLine)
+    else {
+      for (const line of text.split('\n')) if (line.trim()) onLine(line.trim())
+      offset = st.size
+    }
     q.putSession.run(row.session_id, row.project_key, row.project_path, row.title, row.custom_title, row.first_prompt, row.started, row.updated)
     q.putFile.run(file, id, st.size, st.mtimeMs, offset)
     db.exec('COMMIT')
@@ -356,7 +373,12 @@ function codexJobs(dir: string): { file: string; key: string; session: string; m
   for (const item of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, item.name)
     if (item.isDirectory()) jobs.push(...codexJobs(path))
-    else { const id = codexIdFromFile(item.name); if (id) jobs.push({ file: path, key: 'codex', session: id, main: true }) }
+    else {
+      // rollout-….jsonl while Codex runs, .jsonl.zst once it's done; both at once means mid-compression: use the .jsonl.
+      const plain = item.name.toLowerCase().endsWith('.jsonl.zst') ? item.name.slice(0, -4) : item.name
+      const id = codexIdFromFile(plain)
+      if (id && !(plain !== item.name && existsSync(join(dir, plain)))) jobs.push({ file: path, key: 'codex', session: id, main: true })
+    }
   }
   return jobs
 }

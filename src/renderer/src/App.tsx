@@ -574,9 +574,17 @@ export default function App() {
       const json = JSON.stringify(u)
       if (json !== last) { last = json; setCodexUsage(u) }
     }, () => undefined)
+    // Codex writes limits only while it runs: poll often enough to follow a run, and catch up on return.
+    const visible = () => { if (!document.hidden) load() }
     load()
-    const t = setInterval(() => { if (!document.hidden) load() }, 60_000)
-    return () => clearInterval(t)
+    const t = setInterval(visible, 30_000)
+    window.addEventListener('focus', visible)
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      clearInterval(t)
+      window.removeEventListener('focus', visible)
+      document.removeEventListener('visibilitychange', visible)
+    }
   }, [])
 
   /** What each shortcut does. Anything not listed here is handled by the visible view (see useShortcutEvent). */
