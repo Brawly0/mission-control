@@ -2,7 +2,7 @@ import { isAgentTool } from '@shared/terminalKind'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ContextUsage, SavedAgent } from '@shared/types'
 import type { Agent, LaunchOptions, View } from '../types'
-import { onActivity } from '../terminalBus'
+import { isPoppedOut, onActivity } from '../terminalBus'
 import { OUTPUT_WORKING_MS, resumeArgs, resumedSession, statusFromHook } from '../agentStatus'
 import type { useToast } from '../toast'
 import { errorMessage } from '../util'
@@ -142,7 +142,8 @@ export function useAgents({ view, setView, toast, warnAt, writeBriefingKey, onTu
       if (change?.notify && ui.notify && !lookingAtIt) {
         const body = change.status === 'done' ? 'Finished. Your turn.' : change.message || `${agent.kind === 'codex' ? 'Codex' : 'Claude'} needs your input.`
         const n = new Notification(agent.title, { body, silent: false })
-        n.onclick = () => focusAgent(agent.id)
+        // An agent in its own window (ADR 0050): bring that window forward instead.
+        n.onclick = () => (isPoppedOut(agent.id) ? window.mc.popOut(agent.id, agent.title) : focusAgent(agent.id))
       }
     })
   }, [focusAgent])

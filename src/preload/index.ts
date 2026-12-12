@@ -93,6 +93,13 @@ const api: MissionControlApi = {
     return () => ipcRenderer.removeListener('pty:exit', handler)
   },
 
+  popOut: (id, title, look) => ipcRenderer.send('popout:open', id, title, look),
+  popIn: (id) => ipcRenderer.send('popout:close', id),
+  setPopoutTitle: (id, title) => ipcRenderer.send('popout:title', id, title),
+  poppedOut: () => ipcRenderer.invoke('popout:list'),
+  onPopoutsChanged: (cb) => on<string[]>('popout:changed', cb),
+  attachPopout: (id) => ipcRenderer.invoke('popout:attach', id),
+
   onHookEvent: (cb) => {
     const handler = (_e: unknown, event: HookEvent) => cb(event)
     ipcRenderer.on('hook:event', handler)

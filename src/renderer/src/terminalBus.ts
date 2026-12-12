@@ -19,6 +19,31 @@ const history = new Map<string, string>()
 const exits = new Map<string, number>()
 const inputOwner = new Map<string, Subscriber>()
 const activityListeners = new Set<(id: string) => void>()
+/** Terminals shown in their own window: this window only mirrors them, never types or resizes. */
+let poppedOut = new Set<string>()
+const popoutListeners = new Set<(ids: Set<string>) => void>()
+
+export function setPoppedOut(ids: string[]): void {
+  poppedOut = new Set(ids)
+  popoutListeners.forEach((l) => l(poppedOut))
+}
+export const isPoppedOut = (id: string): boolean => poppedOut.has(id)
+export function onPoppedOut(listener: (ids: Set<string>) => void): () => void {
+  popoutListeners.add(listener)
+  return () => popoutListeners.delete(listener)
+}
+
+// The main window follows which terminals are in their own window; a pop-out window never does (it drives its own).
+if (!new URLSearchParams(location.search).get('popout')) {
+  window.mc.onPopoutsChanged(setPoppedOut)
+  void window.mc.poppedOut().then(setPoppedOut, () => undefined)
+}
+
+/** A pop-out window starts empty: this fills in what the terminal printed before it opened. */
+export function seed(id: string, past: string, exitCode?: number): void {
+  history.set(id, past + (history.get(id) ?? ''))
+  if (exitCode !== undefined) exits.set(id, exitCode)
+}
 
 window.mc.onPtyData((id, data) => {
   activityListeners.forEach((l) => l(id))
@@ -61,7 +86,7 @@ export function subscribe(id: string, onData: DataHandler, onExit: ExitHandler):
       }
     },
     claimInput: () => inputOwner.set(id, sub),
-    ownsInput: () => inputOwner.get(id) === sub
+    ownsInput: () => inputOwner.get(id) === sub && !poppedOut.has(id)
   }
 }
 

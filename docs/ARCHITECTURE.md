@@ -10,6 +10,7 @@ src/
     ipc.ts         every ipcMain handler behind window.mc
     notify.ts      desktop notifications (chat cost, plan limits, digest, due tasks, task results, budgets, briefings)
     terminals.ts   launchTerminal: session ids, hook settings and launch flags for claude terminals; Codex state (OSC 7501) and chat id lookup
+    popouts.ts     pop-out terminal windows: per-terminal output history, attach, pop in/out (ADR 0050)
     projectCommands.ts saved project commands: PowerShell processes, bounded live output, stop trees and diagnostic reports (ADR 0023)
     projectBriefing.ts editable shared context, recent work snapshots and prompts for both agents
     projectReview.ts checks and agent reviews bound to git snapshots, with freshness validation before merge (ADR 0024)
@@ -205,6 +206,7 @@ Claude Code's files are **read-only** to this app. The JSONL format is undocumen
 
 - Output flows `main → 'pty:data' IPC → terminalBus → TerminalPane`. Output that arrives before the pane mounts is buffered.
 - Panes stay mounted when you switch views or tabs (hidden with `visibility`) so scrollback and running processes survive.
+- A terminal can be popped out into its own window (`popouts.ts`, `PopoutTerminal`, ADR 0050). The process stays put; the pop-out attaches to it, starts with its history, and is the only window typing into it or sizing it until it's closed.
 - Plain shells have no hooks, so their status light falls back to output timing (`agentStatus.ts`, `WORKING_MS`).
 
 ## Agent status via hooks

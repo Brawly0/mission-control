@@ -1,7 +1,7 @@
 import { isAgentTool, KIND_LABEL } from '@shared/terminalKind'
 import { McBadge, McLogo } from './McLogo'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRightLeft, Bot, FileText, FolderOpen, GitBranch, GitCompareArrows, LayoutGrid, ListFilter, Maximize2, Minimize2, MoreHorizontal, Minus, Play, Plus, Rows2, Save, Send, Shrink, Terminal, X } from 'lucide-react'
+import { ArrowRightLeft, Bot, ExternalLink, FileText, FolderOpen, GitBranch, GitCompareArrows, LayoutGrid, ListFilter, Maximize2, Minimize2, MoreHorizontal, Minus, Play, Plus, Rows2, Save, Send, Shrink, Terminal, X } from 'lucide-react'
 import type { ContextUsage, GitInfo, Workspace } from '@shared/types'
 import type { Agent, AgentLayout } from '../types'
 import { useLook } from '../projectLook'
@@ -10,6 +10,7 @@ import { GridPicker, usePanelGrid } from './PanelGrid'
 import SessionRecap from './SessionRecap'
 import { useKeyFor, useShortcutEvent, withKey } from '../shortcuts'
 import ChangesPanel from './ChangesPanel'
+import { onPoppedOut, isPoppedOut } from '../terminalBus'
 import { Avatar, Button, EmptyState, IconButton, MenuButton, Segmented, ToolBadge } from './ui'
 
 // The terminal (xterm) loads with the first agent, not at startup. Output that comes first is buffered (terminalBus).
@@ -127,6 +128,19 @@ export default function AgentsView(props: Props) {
   const [renameRequest, setRenameRequest] = useState(0)
   const [minimized, setMinimized] = useState<Set<string>>(new Set())
   const [hiddenRecaps, setHiddenRecaps] = useState<Set<string>>(new Set())
+  // Terminals in their own window (ADR 0050): their cell shows a placeholder instead.
+  const [popped, setPopped] = useState<Set<string>>(() => new Set(agents.filter((a) => isPoppedOut(a.id)).map((a) => a.id)))
+  useEffect(() => onPoppedOut((ids) => setPopped(new Set(ids))), [])
+  // With no pane here, this window still has to hear that a popped-out agent's process ended.
+  const onExitRef = useRef(onExit)
+  onExitRef.current = onExit
+  useEffect(() => window.mc.onPtyExit((id, code) => { if (isPoppedOut(id)) onExitRef.current(id, code) }), [])
+  const popOut = (a: Agent) => window.mc.popOut(a.id, a.title, { mc: a.kind === 'mc', theme: document.documentElement.dataset.theme })
+  // A renamed agent renames its window.
+  const titles = agents.filter((a) => popped.has(a.id)).map((a) => `${a.id}\n${a.title}`).join('\n')
+  useEffect(() => {
+    for (const a of agents) if (popped.has(a.id)) window.mc.setPopoutTitle(a.id, a.title)
+  }, [titles]) // eslint-disable-line react-hooks/exhaustive-deps
   const keyFor = useKeyFor()
 
   // Forget closed agents.
@@ -354,11 +368,19 @@ export default function AgentsView(props: Props) {
                         ...(isAgentTool(a.kind) && !a.exited ? [{ label: 'Write briefing', icon: FileText, disabled: st.cls === 'working', onSelect: () => { onSelect(a.id); window.dispatchEvent(new CustomEvent('mc:run-shortcut', { detail: 'writeBriefing' })) } }] : []),
                         ...(isAgentTool(a.kind) && !a.exited ? [{ label: `Hand off to ${a.kind === 'codex' ? 'Claude' : 'Codex'}`, icon: ArrowRightLeft, disabled: st.cls === 'working' || !a.sessionId, onSelect: () => onHandOff(a) }] : []),
                         { label: 'Rename session', icon: FileText, onSelect: () => { onSelect(a.id); setRenameRequest(Date.now()) } },
+                        popped.has(a.id)
+                          ? { label: 'Back to this window', icon: ExternalLink, onSelect: () => window.mc.popIn(a.id) }
+                          : { label: 'Open in its own window', icon: ExternalLink, disabled: !!a.exited, onSelect: () => popOut(a) },
                         { label: 'Minimize', icon: Minus, onSelect: () => minimize(a.id) },
                         { label: 'Close session', hint: 'Stops the process', icon: X, onSelect: () => onClose(a.id) }
                       ]}
                     />
                     <span className="cell-controls">
+                      {!a.exited && (
+                        <button title={popped.has(a.id) ? 'Show its window' : 'Open in its own window (move it anywhere, even another screen)'} onClick={(e) => { e.stopPropagation(); popOut(a) }}>
+                          <ExternalLink size={12} />
+                        </button>
+                      )}
                       <button title={withKey(isMax ? 'Restore' : 'Maximize (fills the window)', keyFor('maximizeAgent'))} onClick={(e) => { e.stopPropagation(); toggleMax(a.id) }}>
                         {isMax ? <Shrink size={12} /> : <Maximize2 size={12} />}
                       </button>
@@ -370,9 +392,20 @@ export default function AgentsView(props: Props) {
                   {a.resumedFrom && !hiddenRecaps.has(a.id) && (
                     <SessionRecap compact sessionId={a.resumedFrom} tool={a.kind === 'codex' ? 'codex' : 'claude'} onClose={() => setHiddenRecaps((cur) => new Set([...cur, a.id]))} />
                   )}
-                  <Suspense fallback={null}>
-                    <TerminalPane id={a.id} mc={a.kind === 'mc'} visible={visible && shown && a.id === focusId} onExit={(code) => onExit(a.id, code)} />
-                  </Suspense>
+                  {popped.has(a.id) ? (
+                    <div className="popped-out">
+                      <ExternalLink size={22} />
+                      <span>This terminal is in its own window. It keeps running there.</span>
+                      <span className="popped-out-actions">
+                        <Button size="sm" onClick={() => popOut(a)}>Show window</Button>
+                        <Button size="sm" variant="ghost" onClick={() => window.mc.popIn(a.id)}>Bring back here</Button>
+                      </span>
+                    </div>
+                  ) : (
+                    <Suspense fallback={null}>
+                      <TerminalPane id={a.id} mc={a.kind === 'mc'} visible={visible && shown && a.id === focusId} onExit={(code) => onExit(a.id, code)} />
+                    </Suspense>
+                  )}
                 </div>
               )
             })}

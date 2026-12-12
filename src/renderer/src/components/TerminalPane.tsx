@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import { subscribe } from '../terminalBus'
+import { isPoppedOut, subscribe } from '../terminalBus'
 
 interface Props {
   id: string
@@ -99,7 +99,8 @@ export default function TerminalPane({ id, visible, onExit, autoFocus = true, mc
       if (!el || dragging || el.clientWidth === 0 || el.clientHeight === 0) return
       try {
         fit.fit()
-        if (term.cols !== sent.cols || term.rows !== sent.rows) {
+        // A popped-out terminal takes its size from its own window.
+        if (!isPoppedOut(id) && (term.cols !== sent.cols || term.rows !== sent.rows)) {
           sent = { cols: term.cols, rows: term.rows }
           window.mc.ptyResize(id, term.cols, term.rows)
         }

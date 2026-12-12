@@ -1623,6 +1623,11 @@ export async function runSmoke(win: BrowserWindow, outFile: string, deps: SmokeD
       await mcDuoSmoke(win, outFile, log)
       return
     }
+    if (process.env.MC_SMOKE_POPOUT) {
+      const { popoutSmoke } = await import('./popoutSmoke')
+      await popoutSmoke(win, outFile, log)
+      return
+    }
     if (process.env.MC_SMOKE_WORKSPACE) {
       const { workspaceUiSmoke } = await import('./workspaceUiSmoke')
       await workspaceUiSmoke(win, outFile, log)

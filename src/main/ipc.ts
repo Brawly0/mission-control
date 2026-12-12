@@ -79,6 +79,7 @@ import { listDocs } from './docs'
 import { launchTerminal } from './terminals'
 import { linkRules, rulesFiles, writeHandoff } from './handoff'
 import { codexUsage } from './codexData'
+import { attachPopout, closePopoutFor, popIn, popOut, poppedOut, setPopoutTitle } from './popouts'
 import { getMainWindow, isQuitting, sendToWindow, setQuitting } from './window'
 
 /** Live counts pushed by the UI, for the tray tooltip and menu. */
@@ -265,7 +266,13 @@ export function registerIpc(): void {
   ipcMain.handle('pty:spawn', (_e, spec: TerminalSpec) => launchTerminal(spec))
   ipcMain.on('pty:write', (_e, id: string, data: string) => writeTerminal(id, data))
   ipcMain.on('pty:resize', (_e, id: string, cols: number, rows: number) => resizeTerminal(id, cols, rows))
+  ipcMain.on('popout:open', (_e, id: string, title: string, look?: { mc?: boolean; theme?: string }) => popOut(String(id), String(title), { mc: !!look?.mc, theme: look?.theme === 'light' ? 'light' : 'dark' }))
+  ipcMain.on('popout:close', (_e, id: string) => popIn(String(id)))
+  ipcMain.on('popout:title', (_e, id: string, title: string) => setPopoutTitle(String(id), String(title)))
+  ipcMain.handle('popout:list', () => poppedOut())
+  ipcMain.handle('popout:attach', (_e, id: string) => attachPopout(String(id)))
   ipcMain.on('pty:kill', (_e, id: string) => {
+    closePopoutFor(id)
     killTerminal(id)
     removeHookSettings(id)
   })

@@ -497,3 +497,41 @@
   width: 100%;
   text-align: center;
 }
+
+/* Pop-out windows (ADR 0050): one terminal in its own window, and its placeholder in the main window. */
+.popout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--term-bg);
+}
+.popout-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+  min-width: 0;
+}
+.popout-back { margin-left: auto; flex-shrink: 0; }
+.popout-term {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.popped-out {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  background: var(--term-bg);
+  color: var(--muted);
+}
+.popped-out-actions { display: flex; gap: 8px; }

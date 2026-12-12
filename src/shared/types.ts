@@ -1033,6 +1033,16 @@ export interface MissionControlApi {
   ptyKill(id: string): void
   onPtyData(cb: (id: string, data: string) => void): () => void
   onPtyExit(cb: (id: string, code: number) => void): () => void
+  /** Shows one terminal in its own window (ADR 0050), or brings that window forward. */
+  popOut(id: string, title: string, look?: { mc?: boolean; theme?: string }): void
+  /** Closes a terminal's pop-out window; the terminal shows in the main window again. */
+  popIn(id: string): void
+  setPopoutTitle(id: string, title: string): void
+  /** Ids of the terminals that are in their own window now. */
+  poppedOut(): Promise<string[]>
+  onPopoutsChanged(cb: (ids: string[]) => void): () => void
+  /** In a pop-out window: the terminal's output so far; live output follows on onPtyData. */
+  attachPopout(id: string): Promise<{ history: string; exitCode?: number }>
 
   onHookEvent(cb: (event: HookEvent) => void): () => void
   saveAgents(agents: SavedAgent[]): void

@@ -77,6 +77,8 @@ It also checks shared briefing preview/save/refresh, preserving manual decisions
 
 ### mc duo terminal
 
+`MC_SMOKE_POPOUT=1` (with `MC_SMOKE`, `MC_SMOKE_PROFILE` and `MC_SMOKE_CLEAN=1`) opens a PowerShell agent, pops it out into its own window and back (ADR 0050). It checks the scrollback in the pop-out, that a command typed there runs once, that the terminal takes the pop-out's width, the placeholder in the main window, and typing in the main window afterwards. Screenshots `<MC_SMOKE>-placeholder/window/back.png`. No model calls. Launch with `Start-Process -WindowStyle Hidden` as for the other tours.
+
 `MC_SMOKE_MC=1` (with `MC_SMOKE`, `MC_SMOKE_PROFILE` and `MC_SMOKE_CLEAN=1`) makes a temporary git repo, checks the Duo with mc card on Home in both themes, opens an mc terminal from the UI, waits for its banner, runs `list` and quits. No model calls. The CLI itself: `npm run cli:build`, tests in `cli/src/*.test.ts`.
 
 ### UI polish tour
