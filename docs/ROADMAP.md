@@ -1,6 +1,6 @@
 # Roadmap
 
-## Pop-out terminals and compressed Codex chats
+## Pop-out terminals and compressed Codex chats (0.42.0)
 
 - [x] Pop an agent's terminal out into its own window and back (cell button or menu); the process keeps running, the main window shows a placeholder (ADR 0050)
 - [x] Fix: Codex usage meter, chats, stats and search read Codex's compressed `.jsonl.zst` chats; the meter refreshes every 30 s and on focus (ADR 0049)
